@@ -110,6 +110,152 @@ class JiraClient:
             lines.append(f"  {key:15s} | {status:15s} | {priority:8s} | {assignee:20s} | {summary}")
         return "\n".join(lines)
 
+    def _adf_text(self, text: str, marks: list = None) -> dict:
+        """Build ADF text node."""
+        node = {"type": "text", "text": text}
+        if marks:
+            node["marks"] = marks
+        return node
+
+    def _adf_paragraph(self, *text_nodes: dict) -> dict:
+        """Build ADF paragraph node."""
+        return {"type": "paragraph", "content": list(text_nodes) if text_nodes else [{"type": "text", "text": ""}]}
+
+    def _adf_heading(self, level: int, text: str) -> dict:
+        """Build ADF heading node."""
+        return {
+            "type": "heading",
+            "attrs": {"level": level},
+            "content": [{"type": "text", "text": text}],
+        }
+
+    def _adf_bullet_list(self, *items: str) -> dict:
+        """Build ADF bullet list from string items."""
+        list_items = []
+        for item in items:
+            list_items.append({
+                "type": "listItem",
+                "content": [{"type": "paragraph", "content": [{"type": "text", "text": item}]}],
+            })
+        return {"type": "bulletList", "content": list_items}
+
+    def _adf_ordered_list(self, *items: str) -> dict:
+        """Build ADF ordered list from string items."""
+        list_items = []
+        for i, item in enumerate(items):
+            list_items.append({
+                "type": "listItem",
+                "content": [{"type": "paragraph", "content": [{"type": "text", "text": item}]}],
+            })
+        return {"type": "orderedList", "content": list_items}
+
+    def _adf_code_block(self, text: str) -> dict:
+        """Build ADF code block."""
+        return {"type": "codeBlock", "attrs": {"language": "text"}, "content": [{"type": "text", "text": text}]}
+
+    def _adf_rule(self) -> dict:
+        """Build ADF rule/separator."""
+        return {"type": "rule"}
+
+    def _make_adf(self, *nodes: dict) -> str:
+        """Wrap ADF nodes into full document and return JSON string.
+
+        Returns the dict directly — atlassian-python-api serializes it correctly.
+        """
+        return {
+            "version": 1,
+            "type": "doc",
+            "content": list(nodes),
+        }
+
+    def _to_adf(self, desc: str | dict) -> dict:
+        """Convert string or dict to ADF. If already ADF dict, return as-is."""
+        if isinstance(desc, dict):
+            return desc  # Already ADF, pass through
+
+        lines = desc.split("\n")
+        nodes = []
+        i = 0
+        while i < len(lines):
+            line = lines[i].strip()
+
+            if not line:
+                i += 1
+                continue
+
+            # Heading level 2
+            if line.startswith("## "):
+                nodes.append(self._adf_heading(2, line[3:].strip()))
+                i += 1
+                continue
+
+            # Heading level 3
+            if line.startswith("### "):
+                nodes.append(self._adf_heading(3, line[4:].strip()))
+                i += 1
+                continue
+
+            # Bullet list (group consecutive items)
+            if line.startswith("- "):
+                items = []
+                while i < len(lines) and lines[i].strip().startswith("- "):
+                    items.append(lines[i].strip()[2:])
+                    i += 1
+                nodes.append(self._adf_bullet_list(*items))
+                continue
+
+            # Regular paragraph
+            para_lines = []
+            while i < len(lines) and lines[i].strip() and not lines[i].strip().startswith(("## ", "### ", "- ")):
+                para_lines.append(lines[i].strip())
+                i += 1
+            if para_lines:
+                nodes.append(self._adf_paragraph(self._adf_text(" ".join(para_lines))))
+
+        if not nodes:
+            nodes.append(self._adf_paragraph(self._adf_text(desc)))
+
+        return self._make_adf(*nodes)
+
+    def _build_task_description(self, summary: str, module: str = None,
+                                 sprint: str = None, details: list = None,
+                                 dod: list = None, tech: list = None) -> dict:
+        """Build a professional ADF description for a task issue."""
+        nodes = []
+
+        # Sprint & module badge section
+        tags = []
+        if sprint:
+            tags.append(sprint)
+        if module:
+            tags.append(module)
+        if tags:
+            nodes.append(self._adf_paragraph(
+                self._adf_text(" | ".join(tags), [{"type": "strong"}])
+            ))
+            nodes.append(self._adf_rule())
+
+        # Mô tả
+        nodes.append(self._adf_heading(2, "Mô tả"))
+        if details:
+            for d in details:
+                nodes.append(self._adf_paragraph(self._adf_text(d)))
+        else:
+            nodes.append(self._adf_paragraph(self._adf_text(summary)))
+
+        # Kỹ thuật
+        if tech:
+            nodes.append(self._adf_heading(3, "Chi tiết kỹ thuật"))
+            nodes.append(self._adf_bullet_list(*tech))
+            nodes.append(self._adf_rule())
+
+        # Definition of Done
+        if dod:
+            nodes.append(self._adf_heading(2, "Definition of Done"))
+            nodes.append(self._adf_bullet_list(*dod))
+
+        return self._make_adf(*nodes)
+
     def _extract_text(self, desc: Any) -> str:
         """Extract plain text from ADF or plain string description."""
         if isinstance(desc, str):
@@ -160,7 +306,8 @@ class JiraClient:
             "issuetype": {"name": issue_type},
         }
         if description:
-            fields["description"] = description
+            # Convert plain string to ADF for rich rendering in Jira Cloud
+            fields["description"] = self._to_adf(description)
         if priority:
             fields["priority"] = {"name": priority}
         if labels:
@@ -169,7 +316,8 @@ class JiraClient:
             account_id = self._resolve_account_id(assignee)
             fields["assignee"] = {"accountId": account_id}
 
-        result = self._safe_call(self._jira.issue_create, fields)
+        # Direct POST with json= for proper ADF serialization (issue_create uses data= which breaks nested dicts)
+        result = self._safe_call(self._jira.post, "rest/api/3/issue", json={"fields": fields})
         key = result.get("key", "?")
         return f"Created {key} ({issue_type}): {summary}"
 
@@ -181,7 +329,6 @@ class JiraClient:
         update_fields = {}
         field_map = {
             "summary": "summary",
-            "description": "description",
             "priority": ("priority", "name"),
         }
         for key, value in fields.items():
@@ -193,6 +340,9 @@ class JiraClient:
                     update_fields[mapping[0]] = {mapping[1]: value}
                 else:
                     update_fields[mapping] = value
+            elif key == "description":
+                # Convert to ADF for rich rendering in Jira Cloud
+                update_fields["description"] = self._to_adf(value)
             elif key == "labels":
                 update_fields["labels"] = value
             elif key == "assignee":
@@ -200,7 +350,13 @@ class JiraClient:
                 update_fields["assignee"] = {"accountId": account_id}
 
         if update_fields:
-            self._safe_call(self._jira.update_issue_field, issue_key, update_fields)
+            # Use v3 API for ADF compatibility (update_issue_field uses v2 which rejects ADF)
+            self._safe_call(
+                self._jira.put,
+                f"rest/api/3/issue/{issue_key}",
+                data={"fields": update_fields},
+                params={"notifyUsers": "true"},
+            )
         changed = ", ".join(update_fields.keys()) if update_fields else "nothing"
         return f"Updated {issue_key}: {changed}"
 
