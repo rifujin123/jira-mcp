@@ -1,54 +1,46 @@
 # 🚀 Jira MCP Server
 
-**Jira MCP Server** là cầu nối giữa AI (Claude, Claude Code, Cursor, v.v.) và Jira Cloud của bạn. Thay vì phải vào web Jira để tạo issue, tìm kiếm, hay cập nhật trạng thái — bạn chỉ cần nói hoặc gõ lệnh, AI sẽ làm thay bạn.
+**Jira MCP Server** là cầu nối giữa AI và Jira Cloud. Thay vì phải vào web Jira để tạo issue, tìm kiếm, cập nhật trạng thái — bạn chỉ cần nói hoặc gõ lệnh, AI sẽ làm thay.
 
 Ví dụ:
 - *"Tạo issue bug cho project DEV, mô tả lỗi login bị 500"*
 - *"Tìm tất cả issues đang In Progress được gán cho tôi"*
 - *"Chuyển issue DEV-123 sang Done"*
+- *"Phân tích yêu cầu này thành các task trong sprint"*
 
-## ✨ Tính năng
+---
+
+## ✨ Tính năng (16 Tools)
 
 ### 📋 Quản lý Issue
-| Bạn nói | Server làm |
+| Câu lệnh | Server làm |
 |---|---|
 | "Tạo issue mới" | Tạo issue với project, summary, type, priority, labels, assignee |
-| "Xem issue DEV-123" | Lấy chi tiết issue (status, assignee, description, v.v.) |
+| "Xem issue DEV-123" | Lấy chi tiết issue (status, assignee, description ADF đẹp) |
 | "Sửa issue DEV-123" | Cập nhật summary, description, priority, labels, assignee |
-| "Xoá issue DEV-123" | Archive (soft-delete) issue vào thùng rác |
+| "Xoá issue DEV-123" | Xoá vĩnh viễn |
 | "Tìm issue bị lỗi" | Search bằng JQL — mạnh mẽ, linh hoạt |
 
-### 💬 Comments
-| Bạn nói | Server làm |
+### 💬 Comments & Workflow
+| Câu lệnh | Server làm |
 |---|---|
-| "Thêm comment vào DEV-123" | Ghi comment vào issue |
-| "Xem comments của DEV-123" | Liệt kẻ tất cả comments |
+| "Thêm comment vào DEV-123" | Ghi comment |
+| "Chuyển DEV-123 sang In Progress" | Chuyển trạng thái workflow |
 
-### 🔄 Workflow
-| Bạn nói | Server làm |
+### 📂 Projects & Sprint
+| Câu lệnh | Server làm |
 |---|---|
-| "DEV-123 đang ở trạng thái gì?" | Liệt kẻ các transition có thể chuyển |
-| "Chuyển DEV-123 sang In Progress" | Thực hiện chuyển trạng thái workflow |
-
-### 📂 Projects
-| Bạn nói | Server làm |
-|---|---|
-| "Liệt kê tất cả projects" | Danh sách projects + lead + loại |
-| "Xem project DEV" | Thông tin chi tiết project |
-
-### 🏃 Sprint & Board
-| Bạn nói | Server làm |
-|---|---|
-| "Board nào đang có?" | Danh sách Scrum/Kanban boards |
-| "Sprint đang active?" | Sprint hiện tại của board |
-| "Issues trong sprint 5?" | Tất cả issues trong sprint (dùng JQL) |
-
-> ⚠️ Yêu cầu **Jira Software license**. Free plan không support — server sẽ báo rõ.
+| "Liệt kê projects" | Danh sách projects |
+| "Board nào đang có?" | Danh sách boards |
+| "Tạo sprint mới" | Tạo sprint với tên, thời gian, mục tiêu |
+| "Issues trong sprint 5?" | Tất cả issues trong sprint |
 
 ### 👤 Users
-| Bạn nói | Server làm |
+| Câu lệnh | Server làm |
 |---|---|
-| "Tìm user tên An" | Search users theo tên, email, account ID |
+| "Tìm user tên An" | Search users theo tên, email |
+
+> **Mô tả issue tự động render đẹp:** khi bạn nhập description dạng Markdown (## heading, - bullet list), server tự động chuyển sang **Atlassian Document Format (ADF)** — hiển thị headings, lists, paragraphs rõ ràng trong Jira.
 
 ---
 
@@ -58,80 +50,83 @@ Ví dụ:
 - Python 3.10+
 - Tài khoản Jira Cloud (free cũng được)
 - Jira API Token
+- Git (clone project)
 
-### Các bước
+### 1. Clone & cài đặt
 
 ```bash
-# 1. Vào thư mục project
-cd D:/GITHUB/Jira-mcp
+git clone https://github.com/rifujin123/jira-mcp.git
+cd jira-mcp
 
-# 2. Tạo môi trường ảo (recommended)
+# Tạo môi trường ảo
 python -m venv .venv
 
-# 3. Kích hoạt
+# Kích hoạt
 # Windows:
 .venv\Scripts\activate
 # Mac / Linux:
-# source .venv/bin/activate
+source .venv/bin/activate
 
-# 4. Cài thư viện
+# Cài thư viện
 pip install -r requirements.txt
 
-# 5. Tạo file .env từ mẫu
+# Tạo file .env từ mẫu
 cp .env.example .env
 ```
 
-### Lấy Jira API Token
+### 2. Lấy Jira API Token
 
 1. Vào https://id.atlassian.com/manage/api-tokens
 2. Click **Create API token**
-3. Đặt tên, ví dụ `"Jira MCP"`
-4. Copy token vừa tạo
+3. Đặt tên (VD: `"Jira MCP"`)
+4. Copy token
 
-### Điền credentials
+### 3. Điền credentials
 
-Sửa file `.env`:
+Sửa file `.env` với nội dung:
 
 ```env
-# Domain Jira Cloud của bạn
-JIRA_URL=https=//tên-domain.atlassian.net
-
-# Email đăng nhập Jira
-JIRA_EMAIL=email-của-bạn@gmail.com
-
-# API Token vừa tạo ở trên
-JIRA_API_TOKEN=your-api-token-dai-loan
+JIRA_URL=https://ten-domain.atlassian.net
+JIRA_EMAIL=email-cua-ban@gmail.com
+JIRA_API_TOKEN=token-vua-tao
 ```
 
----
-
-## 🚀 Chạy & Sử dụng
-
-### 1. Kiểm tra kết nối (smoke test)
+### 4. Kiểm tra kết nối
 
 ```bash
 # Windows:
 PYTHONIOENCODING=utf-8 .venv\Scripts\python jira_client.py
-
-# Mac/Linux:
-# python jira_client.py
+# Mac / Linux:
+python jira_client.py
 ```
 
-Nếu thành công → hiện danh sách projects.
+Nếu thấy danh sách projects là **OK**.
 
-### 2. Chạy MCP Server
+---
+
+## 🔌 Kết nối với MCP Clients
+
+### 🤖 Claude Code (CLI)
+
+**Cách 1: Chạy trực tiếp từ thư mục project**
 
 ```bash
-python server.py
+claude
 ```
 
-Server ở chế độ **stdio** — chờ nhận lệnh JSON-RPC từ stdin. Trông như "treo" — đó là bình thường.
+Nếu đang ở thư mục `jira-mcp`, Claude Code tự động detect file `server.py`. Nếu không, chạy:
 
-### 3. Kết nối với Claude Code
+```bash
+claude --mcp-server "python D:/GITHUB/Jira-mcp/server.py"
+```
 
-Nếu bạn đang mở Claude Code trong thư mục này, tự động detect. Nếu không, thêm vào config:
+**Cách 2: Thêm vào config (không cần cd vào project)**
 
-**Windows** — file `%APPDATA%\Claude Code\settings.json`:
+Mở file:
+- **Windows:** `%APPDATA%\Claude Code\settings.json`
+- **Mac:** `~/Library/Application Support/Claude Code/settings.json`
+
+Thêm vào `mcpServers`:
 
 ```json
 {
@@ -140,16 +135,20 @@ Nếu bạn đang mở Claude Code trong thư mục này, tự động detect. N
       "command": "python",
       "args": ["D:/GITHUB/Jira-mcp/server.py"],
       "env": {
-        "JIRA_URL": "https://your-domain.atlassian.net",
-        "JIRA_EMAIL": "your-email@example.com",
-        "JIRA_API_TOKEN": "your-api-token"
+        "JIRA_URL": "https://ten-domain.atlassian.net",
+        "JIRA_EMAIL": "email-cua-ban@gmail.com",
+        "JIRA_API_TOKEN": "token-cua-ban"
       }
     }
   }
 }
 ```
 
-**Hoặc nếu dùng uv (nhanh hơn) — không cần cài thủ công**:
+**Cách 3: Dùng uv (nhanh hơn, không cần cài thủ công)**
+
+```bash
+pip install uv
+```
 
 ```json
 {
@@ -158,90 +157,116 @@ Nếu bạn đang mở Claude Code trong thư mục này, tự động detect. N
       "command": "uv",
       "args": [
         "run",
-        "--with", "mcp",
-        "--with", "atlassian-python-api",
-        "--with", "python-dotenv",
-        "--directory", "D:/GITHUB/Jira-mcp",
-        "python", "D:/GITHUB/Jira-mcp/server.py"
-      ]
+        "--directory", "/path/to/jira-mcp",
+        "server.py"
+      ],
+      "env": {
+        "JIRA_URL": "https://ten-domain.atlassian.net",
+        "JIRA_EMAIL": "email-cua-ban@gmail.com",
+        "JIRA_API_TOKEN": "token-cua-ban"
+      }
     }
   }
 }
 ```
 
-### 4. Kết nối với Claude Desktop
+---
 
-File config: `claude_desktop_config.json`
+### 🖥️ Claude Desktop App
 
-**Vị trí:**
-- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
-- Mac: `~/Library/Application Support/Claude/claude_desktop_config.json`
+Mở file config:
+- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+- **Mac:** `~/Library/Application Support/Claude/claude_desktop_config.json`
 
-### 5. Test với MCP Inspector (Web UI)
+```json
+{
+  "mcpServers": {
+    "jira": {
+      "command": "python",
+      "args": ["D:/GITHUB/Jira-mcp/server.py"],
+      "env": {
+        "JIRA_URL": "https://ten-domain.atlassian.net",
+        "JIRA_EMAIL": "email-cua-ban@gmail.com",
+        "JIRA_API_TOKEN": "token-cua-ban"
+      }
+    }
+  }
+}
+```
+
+Sau đó **Restart Claude Desktop** → thấy icon cờ lê → Jira tools sẵn sàng.
+
+---
+
+### 📘 VS Code (Visual Studio Code)
+
+Cài extension **Claude Code** hoặc dùng MCP client cho VS Code:
+
+**1. Cài Claude Code extension:**
+- Mở VS Code
+- Extensions → tìm "Claude Code"
+- Cài đặt
+
+**2. Cấu hình trong VS Code:**
+- File → Preferences → Settings
+- Tìm `claude.mcpServers`
+- Add:
+
+```json
+{
+  "jira": {
+    "command": "python",
+    "args": ["D:/GITHUB/Jira-mcp/server.py"],
+    "env": {
+      "JIRA_URL": "https://ten-domain.atlassian.net",
+      "JIRA_EMAIL": "email-cua-ban@gmail.com",
+      "JIRA_API_TOKEN": "token-cua-ban"
+    }
+  }
+}
+```
+
+Hoặc dùng file `.vscode/settings.json` trong project.
+
+---
+
+### ⌨️ Cursor
+
+**1. Mở Cursor Settings:**
+- File → Preferences → Cursor Settings
+- Tab **MCP**
+
+**2. Add MCP Server:**
+```json
+{
+  "jira": {
+    "command": "python",
+    "args": ["D:/GITHUB/Jira-mcp/server.py"],
+    "env": {
+      "JIRA_URL": "https://ten-domain.atlassian.net",
+      "JIRA_EMAIL": "email-cua-ban@gmail.com",
+      "JIRA_API_TOKEN": "token-cua-ban"
+    }
+  }
+}
+```
+
+---
+
+### 🧰 Công cụ MCP Inspector (Test nhanh)
+
+Dùng để test từng tool qua Web UI mà không cần AI client:
 
 ```bash
-# Nếu chưa có
 pip install "mcp[cli]"
-
-# Mở inspector
 mcp dev server.py
 ```
 
-Mở browser: `http=//localhost=5173` → test từng tool trực quan.
+Mở `http://localhost:5173` → thử từng tool trực quan.
 
 ---
 
-## 📚 Danh sách Tools đầy đủ
-
-### Issue
-
-| Tool | Tham số chính | Mô tả |
-|---|---|---|
-| `create_issue` | `project_key`, `summary`, `issue_type`, `description?`, `priority?`, `labels?`, `assignee?` | Tạo issue mới |
-| `get_issue` | `issue_key` | Xem chi tiết issue |
-| `update_issue` | `issue_key`, `summary?`, `description?`, `priority?`, `labels?`, `assignee?` | Sửa thông tin issue |
-| `delete_issue` | `issue_key` | Archive issue (soft-delete) |
-| `search_issues` | `jql`, `max_results?` | Tìm kiếm bằng JQL |
-
-### Comment
-
-| Tool | Tham số chính | Mô tả |
-|---|---|---|
-| `add_comment` | `issue_key`, `comment` | Thêm comment |
-| `get_comments` | `issue_key` | Xem tất cả comments |
-
-### Workflow
-
-| Tool | Tham số chính | Mô tả |
-|---|---|---|
-| `get_transitions` | `issue_key` | Xem các trạng thái có thể chuyển |
-| `transition_issue` | `issue_key`, `transition_name_or_id` | Chuyển trạng thái (VD: "Done") |
-
-### Project
-
-| Tool | Tham số chính | Mô tả |
-|---|---|---|
-| `list_projects` | — | Danh sách projects |
-| `get_project` | `project_key` | Chi tiết project |
-
-### Board & Sprint
-
-| Tool | Tham số chính | Mô tả |
-|---|---|---|
-| `list_boards` | `project_key?` | Danh sách boards |
-| `list_sprints` | `board_id`, `state?` | Danh sách sprints |
-| `get_active_sprint` | `board_id` | Sprint đang active |
-| `get_sprint_issues` | `sprint_id` | Issues trong sprint |
-
-### User
-
-| Tool | Tham số chính | Mô tả |
-|---|---|---|
-| `search_users` | `query`, `max_results?` | Tìm kiếm người dùng |
-
----
-
-## 🔧 JQL Examples
+## 📚 JQL Examples
 
 ```jql
 // Tất cả issues của project DEV
@@ -256,7 +281,7 @@ text ~ "database error"
 // Issues được tạo trong 7 ngày gần đây
 created >= -7d
 
-// Priority cao nhất, sắp xếp theo thời gian tạo
+// Priority cao nhất
 project = DEV ORDER BY priority DESC, created ASC
 
 // Issues trong sprint cụ thể
@@ -268,60 +293,50 @@ issuetype = Bug AND assignee IS NULL
 
 ---
 
-## ⚠️ Lỗi thường gặp
+## 🧠 Kiến trúc
 
-| Lỗi | Nguyên nhân | Cách fix |
-|---|---|---|
-| "Authentication failed" | Sai email hoặc API token | Kiểm tra lại `.env` |
-| "Permission denied" | Tài khoản không có quyền | Kiểm tra role trong Jira |
-| "Resource not found" | Sai issue key, project key | Kiểm tra lại key |
-| "Site temporarily unavailable" | Jira site chưa active | Vào browser xem site có mở được không |
-| "Rate limit exceeded" | Gọi API quá nhanh (~100 req/phút) | Chờ 1 lúc rồi thử lại |
-| Board/sprint lỗi | Free plan không có Jira Software | Nâng cấp plan hoặc bỏ qua tính năng này |
+```
+Bạn ── nói ──► AI (Claude/Cursor/...) ── JSON-RPC ──► Jira MCP Server ── HTTP ──► Jira Cloud API
+                                                        │
+                                                        ▼
+                                                16 tools sẵn sàng
+```
+
+| Layer | Công nghệ |
+|---|---|
+| **Transport** | stdio (process-to-process) |
+| **Protocol** | MCP (Model Context Protocol) |
+| **Jira SDK** | atlassian-python-api |
+| **MCP SDK** | FastMCP (Python) |
+| **Auth** | Basic Auth (email + API token) |
+| **Description** | ADF (Atlassian Document Format) — rich text |
 
 ---
 
 ## 📁 Cấu trúc project
 
 ```
-D:/GITHUB/Jira-mcp/
-├── server.py          # ★ File chính — MCP server, tất cả tools
-├── jira_client.py     # Lớp JiraClient — gọi Jira API, xử lý lỗi, format dữ liệu
+jira-mcp/
+├── server.py          # ★ File chính — MCP server, 16 tools
+├── jira_client.py     # JiraClient — gọi API, xử lý lỗi, ADF format
 ├── requirements.txt   # Thư viện cần cài
-├── .env               # Credentials Jira của bạn (đã có .gitignore)
+├── .env               # Credentials Jira (đã có .gitignore)
 ├── .env.example       # Mẫu file .env
-├── .gitignore         # Bỏ qua .env, __pycache__, .venv
 └── README.md          # Bạn đang đọc đây
 ```
 
-File `server.py` = tất cả tools (decorator `@mcp.tool()`). File `jira_client.py` = logic gọi Jira API + format + xử lý lỗi.
-
 ---
 
-## 🧠 Kiến trúc
+## ⚠️ Lỗi thường gặp
 
-```
-Bạn ── nói ──► Claude ── JSON-RPC ──► Jira MCP Server ── HTTP ──► Jira Cloud API
-                                        │
-                                        ▼
-                                16 tools sẵn sàng
-```
-
-- **Transport:** stdio (process-to-process)
-- **Protocol:** MCP (Model Context Protocol) — chuẩn của Anthropic
-- **Library:** `atlassian-python-api` gọi Jira REST API `/api/3`
-- **Error handling:** 3 lớp — HTTP → JiraError → "Error: ..." string
-- **Sprint:** Dùng JQL fallback (`sprint = N`) — không cần Agile REST API
-
----
-
-## 📝 Ghi chú
-
-- **Issue description** hỗ trợ Markdown lẫn Atlassian Document Format (ADF) — tự động detect
-- **Assignee** có thể nhập email, display name, hoặc account ID — tự động resolve
-- **Soft-delete** = archive (có thể khôi phục), không hard-delete
-- **Max results** search: 200. User search: 50
-- **Rate limit** Jira Cloud: ~100 requests/phút
+| Lỗi | Nguyên nhân | Cách fix |
+|---|---|---|
+| "Authentication failed" | Sai email hoặc API token | Kiểm tra lại `.env` |
+| "Resource not found" | Sai issue key, project key | Kiểm tra lại key |
+| "Site temporarily unavailable" | Jira site chưa active | Vào browser kiểm tra |
+| "Rate limit exceeded" | Gọi API quá nhanh | Chờ 1 lúc rồi thử lại |
+| "Jira Software license" | Board/sprint không có | Nâng cấp plan hoặc bỏ qua |
+| `cp1252` encode error | Windows terminal | Thêm `PYTHONIOENCODING=utf-8` |
 
 ---
 
