@@ -311,6 +311,25 @@ def get_sprint_issues(sprint_id: int) -> str:
         return f"Error: {e.message}"
 
 
+@mcp.tool()
+def create_sprint(name: str, board_id: int, start_date: str = None, end_date: str = None, goal: str = None) -> str:
+    """Create a new sprint on a board.
+
+    Note: Requires Jira Software license. Free plan may not support this.
+
+    Args:
+        name: Sprint name (e.g., 'Sprint 2: Menu Management')
+        board_id: Board ID (numeric, from list_boards)
+        start_date: Start date in ISO format (e.g., '2026-07-20T08:00:00.000+07:00') (optional)
+        end_date: End date in ISO format (e.g., '2026-08-02T18:00:00.000+07:00') (optional)
+        goal: Sprint goal description (optional)
+    """
+    try:
+        return jira_client.create_sprint(name, board_id, start_date, end_date, goal)
+    except JiraError as e:
+        return f"Error: {e.message}"
+
+
 # ── User Management ───────────────────────────────────────────────
 
 

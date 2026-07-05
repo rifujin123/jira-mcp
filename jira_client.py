@@ -330,7 +330,7 @@ class JiraClient:
 
         lines = [f"Boards ({len(boards)} total):"]
         for b in boards:
-            bid = b.get("id", "?")
+            bid = str(b.get("id", "?"))
             bname = b.get("name", "?")
             btype = b.get("type", "?")
             lines.append(f"  [{bid:6s}] {bname:30s} ({btype})")
@@ -356,7 +356,7 @@ class JiraClient:
 
         lines = [f"Sprints for board {board_id} ({len(sprints)} total):"]
         for s in sprints:
-            sid = s.get("id", "?")
+            sid = str(s.get("id", "?"))
             sname = s.get("name", "?")
             sstate = s.get("state", "?")
             lines.append(f"  [{sid:6s}] {sname:30s} ({sstate})")
@@ -377,6 +377,26 @@ class JiraClient:
     def get_sprint_issues(self, sprint_id: int) -> str:
         # Use JQL — works on all plan tiers without needing Agile API
         return self.search_issues(f"sprint = {sprint_id}", max_results=200)
+
+    def create_sprint(self, name: str, board_id: int, start_date: str = None, end_date: str = None, goal: str = None) -> str:
+        """Create a new sprint on a board."""
+        try:
+            sprint = self._safe_call(
+                self._jira.create_sprint,
+                name=name,
+                board_id=board_id,
+                start_date=start_date,
+                end_date=end_date,
+                goal=goal,
+            )
+            sid = sprint.get("id", "?")
+            sname = sprint.get("name", name)
+            return f"Created sprint [{sid}] {sname}"
+        except JiraError as e:
+            raise JiraError(
+                "Jira Agile API is not available. Creating sprints requires "
+                "a Jira Software license."
+            ) from e
 
     # ── User Management ───────────────────────────────────────────
 
